@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>CityAir Run Planner</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>body{font-family:Calibri,Arial,sans-serif;max-width:720px;margin:1rem auto;padding:0 1rem}
+#map{height:260px;margin:1rem 0}.card{border:1px solid #ccc;border-radius:8px;padding:.75rem;margin:.5rem 0}
+.Good{color:#0a7d33}.Caution{color:#b36b00}.Avoid{color:#b00020}</style></head><body>
+<h1>CityAir Run Planner</h1>
+<label for="place">Place</label> <input id="place" required maxlength="80">
+<label for="date">Date</label> <input id="date" type="date"> <button id="go">Check</button>
+<p id="msg" role="status"></p><div id="out"></div><div id="map" hidden></div>
+<p><small>Data: OpenStreetMap contributors (Nominatim, tiles), Open-Meteo.com. Guidance only, not professional advice.</small></p>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+let map;const $=id=>document.getElementById(id);
+$("go").onclick=async()=>{$("msg").textContent="Loading...";$("out").textContent="";
+ try{const r=await fetch(`/api/plan?place=${encodeURIComponent($("place").value)}&date=${$("date").value}`);
+  const d=await r.json();if(!r.ok){$("msg").textContent=d.error;return}
+  $("msg").textContent=d.warnings.join(" ");
+  const w=d.weather,a=d.air;
+  $("out").innerHTML=`<div class="card"><h2 class="${d.verdict.level}">${d.verdict.level}</h2><ul>${d.verdict.reasons.map(x=>`<li>${x}</li>`).join("")}</ul></div>`+
+  (w?`<div class="card">Temp ${w.tMin}-${w.tMax} &deg;C, rain ${w.rainPct}%, wind ${w.windKmh} km/h, UV ${w.uv}</div>`:"")+
+  (a?`<div class="card">Peak US AQI: ${a.aqiMax}</div>`:"");
+  $("map").hidden=false;if(!map){map=L.map("map");L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"&copy; OpenStreetMap contributors"}).addTo(map)}
+  map.setView([d.location.lat,d.location.lon],11);L.marker([d.location.lat,d.location.lon]).addTo(map);
+ }catch{$("msg").textContent="Network error. Please try again."}};
+</script></body></html>
